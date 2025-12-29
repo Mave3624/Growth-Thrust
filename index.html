@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quote Image Generator</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #171a2b;
+    --text: #e8ecf8;
+    --accent: #7aa2ff;
+    --muted: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, #0b0e1a, #121528);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: 100vh;
+  }
+  header {
+    grid-column: 1 / -1;
+    padding: 16px 20px;
+    border-bottom: 1px solid #22263b;
+    background: rgba(10, 12, 24, 0.6);
+    backdrop-filter: blur(6px);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.3px;
+    color: var(--text);
+  }
+  .panel {
+    padding: 18px;
+    border-right: 1px solid #22263b;
+    background: rgba(18, 21, 40, 0.6);
+    backdrop-filter: blur(6px);
+  }
+  .group {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #22263b;
+    border-radius: 10px;
+    background: rgba(23, 26, 43, 0.6);
+  }
+  .group h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="file"],
+  input[type="text"],
+  textarea,
+  select,
+  input[type="number"],
+  input[type="range"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #2a2f4a;
+    background: #0f1326;
+    color: var(--text);
+    outline: none;
+  }
+  input[type="range"] {
+    padding: 6px 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  button {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #2a2f4a;
+    background: #0f1326;
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary {
+    background: linear-gradient(180deg, #5f86ff, #3a63ff);
+    border: none;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .canvas-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+  canvas {
+    max-width: min(92vw, 1200px);
+    max-height: calc(100vh - 120px);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    background: #0b0e1a;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Quote Image Generator — upload, edit, and download</h1>
+  </header>
+
+  <aside class="panel">
+    <div class="group">
+      <h3>Image</h3>
+      <label for="imageInput">Upload background image</label>
+      <input id="imageInput" type="file" accept="image/*" />
+      <div class="row">
+        <div>
+          <label for="canvasW">Canvas width (px)</label>
+          <input id="canvasW" type="number" min="300" max="4000" value="1600" />
+        </div>
+        <div>
+          <label for="canvasH">Canvas height (px)</label>
+          <input id="canvasH" type="number" min="300" max="4000" value="900" />
+        </div>
+      </div>
+      <div class="hint">Tip: set canvas size first for best quality.</div>
+    </div>
+
+    <div class="group">
+      <h3>Quote</h3>
+      <label for="quoteText">Text</label>
+      <textarea id="quoteText" rows="3">Even the darkest night will end and the sun will rise. — Victor Hugo</textarea>
+      <div class="row">
+        <div>
+          <label for="fontFamily">Font family</label>
+          <select id="fontFamily">
+            <option value="Playfair Display, serif">Playfair Display (serif)</option>
+            <option value="Cinzel, serif">Cinzel (serif)</option>
+            <option value="Georgia, serif">Georgia (serif)</option>
+            <option value="Inter, system-ui, sans-serif">Inter (sans)</option>
+            <option value="Montserrat, sans-serif">Montserrat (sans)</option>
+            <option value="Dancing Script, cursive">Dancing Script (cursive)</option>
+            <option value="Great Vibes, cursive">Great Vibes (cursive)</option>
+          </select>
+        </div>
+        <div>
+          <label for="fontSize">Font size (px)</label>
+          <input id="fontSize" type="number" min="12" max="200" value="48" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="lineHeight">Line height</label>
+          <input id="lineHeight" type="number" step="0.1" min="1" max="2.5" value="1.2" />
+        </div>
+        <div>
+          <label for="letterSpacing">Letter spacing (px)</label>
+          <input id="letterSpacing" type="number" step="0.5" min="-2" max="10" value="0" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="align">Alignment</label>
+          <select id="align">
+            <option value="center">Center</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div>
+          <label for="maxWidth">Text max width (%)</label>
+          <input id="maxWidth" type="range" min="40" max="100" value="80" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="yOffset">Vertical offset from bottom (px)</label>
+          <input id="yOffset" type="number" min="0" max="400" value="80" />
+        </div>
+        <div>
+          <label for="xPadding">Horizontal padding (px)</label>
+          <input id="xPadding" type="number" min="0" max="400" value="40" />
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Style</h3>
+      <div class="row">
+        <div>
+          <label for="textColor">Text color</label>
+          <input id="textColor" type="color" value="#ffffff" />
+        </div>
+        <div>
+          <label for="glowColor">Glow color</label>
+          <input id="glowColor" type="color" value="#ffffff" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="glowBlur">Glow blur (px)</label>
+          <input id="glowBlur" type="range" min="0" max="40" value="10" />
+        </div>
+        <div>
+          <label for="shadowY">Shadow offset Y (px)</label>
+          <input id="shadowY" type="number" min="-20" max="40" value="2" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="bgDim">Background dim (%)</label>
+          <input id="bgDim" type="range" min="0" max="60" value="20" />
+        </div>
+        <div>
+          <label for="bgBlur">Background blur (px)</label>
+          <input id="bgBlur" type="range" min="0" max="12" value="2" />
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="resetBtn">Reset</button>
+      <button id="downloadBtn" class="primary" disabled>Download PNG</button>
+    </div>
+    <div class="hint">Upload an image to enable download.</div>
+  </aside>
+
+  <main class="canvas-wrap">
+    <canvas id="canvas" width="1600" height="900" aria-label="Quote canvas"></canvas>
+  </main>
+
+<script>
+(function() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Controls
+  const imageInput = document.getElementById('imageInput');
+  const quoteText = document.getElementById('quoteText');
+  const fontFamily = document.getElementById('fontFamily');
+  const fontSize = document.getElementById('fontSize');
+  const lineHeight = document.getElementById('lineHeight');
+  const letterSpacing = document.getElementById('letterSpacing');
+  const align = document.getElementById('align');
+  const maxWidth = document.getElementById('maxWidth');
+  const yOffset = document.getElementById('yOffset');
+  const xPadding = document.getElementById('xPadding');
+  const textColor = document.getElementById('textColor');
+  const glowColor = document.getElementById('glowColor');
+  const glowBlur = document.getElementById('glowBlur');
+  const shadowY = document.getElementById('shadowY');
+  const bgDim = document.getElementById('bgDim');
+  const bgBlur = document.getElementById('bgBlur');
+  const canvasW = document.getElementById('canvasW');
+  const canvasH = document.getElementById('canvasH');
+  const resetBtn = document.getElementById('resetBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  let img = null;
+
+  function setCanvasSize() {
+    const w = parseInt(canvasW.value, 10);
+    const h = parseInt(canvasH.value, 10);
+    canvas.width = Math.max(300, Math.min(4000, w || 1600));
+    canvas.height = Math.max(300, Math.min(4000, h || 900));
+    render();
+  }
+
+  function loadImage(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        img = image;
+        downloadBtn.disabled = false;
+        render();
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function drawBackground() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!img) {
+      // Placeholder gradient
+      const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      g.addColorStop(0, '#0b0e1a');
+      g.addColorStop(1, '#121528');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    // Fit image to canvas while preserving aspect ratio (cover)
+    const cw = canvas.width, ch = canvas.height;
+    const iw = img.width, ih = img.height;
+    const scale = Math.max(cw / iw, ch / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+
+    // Optional blur via offscreen canvas
+    if (parseInt(bgBlur.value, 10) > 0) {
+      const off = document.createElement('canvas');
+      off.width = cw; off.height = ch;
+      const octx = off.getContext('2d');
+      octx.filter = `blur(${parseInt(bgBlur.value, 10)}px)`;
+      octx.drawImage(img, dx, dy, dw, dh);
+      ctx.drawImage(off, 0, 0);
+    } else {
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    // Dim overlay
+    const dim = parseInt(bgDim.value, 10) / 100;
+    if (dim > 0) {
+      ctx.fillStyle = `rgba(0,0,0,${dim})`;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+  }
+
+  function wrapText(text, maxWidthPx) {
+    const words = text.split(/\s+/);
+    const lines = [];
+    let line = '';
+
+    for (let i = 0; i < words.length; i++) {
+      const testLine = line ? line + ' ' + words[i] : words[i];
+      const metrics = ctx.measureText(testLine);
+      const width = metrics.width + (letterSpacing.value ? parseFloat(letterSpacing.value) * (testLine.length - 1) : 0);
+      if (width > maxWidthPx && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = testLine;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawQuote() {
+    const text = quoteText.value.trim();
+    if (!text) return;
+
+    const cw = canvas.width, ch = canvas.height;
+    const maxW = cw * (parseInt(maxWidth.value, 10) / 100) - parseInt(xPadding.value, 10) * 2;
+
+    ctx.font = `${parseInt(fontSize.value, 10)}px ${fontFamily.value}`;
+    ctx.textBaseline = 'alphabetic';
+
+    // Alignment
+    let x = cw / 2;
+    ctx.textAlign = 'center';
+    if (align.value === 'left') { x = parseInt(xPadding.value, 10); ctx.textAlign = 'left'; }
+    if (align.value === 'right') { x = cw - parseInt(xPadding.value, 10); ctx.textAlign = 'right'; }
+
+    const lines = wrapText(text, maxW);
+    const lh = parseFloat(lineHeight.value) * parseInt(fontSize.value, 10);
+    const totalHeight = lines.length * lh;
+
+    // Position near bottom with offset
+    let y = ch - parseInt(yOffset.value, 10) - totalHeight;
+
+    // Glow layer
+    ctx.save();
+    ctx.fillStyle = glowColor.value;
+    ctx.shadowColor = glowColor.value;
+    ctx.shadowBlur = parseInt(glowBlur.value, 10);
+    ctx.shadowOffsetY = parseInt(shadowY.value, 10);
+
+    lines.forEach((line, i) => {
+      drawWithLetterSpacing(ctx, line, x, y + i * lh);
+    });
+    ctx.restore();
+
+    // Solid text layer
+    ctx.fillStyle = textColor.value;
+    ctx.shadowColor = 'transparent';
+    lines.forEach((line, i) => {
+      drawWithLetterSpacing(ctx, line, x, y + i * lh);
+    });
+  }
+
+  // Draw text with custom letter spacing
+  function drawWithLetterSpacing(ctx, text, x, y) {
+    const spacing = parseFloat(letterSpacing.value) || 0;
+    if (spacing === 0) {
+      ctx.fillText(text, x, y);
+      return;
+    }
+    const align = ctx.textAlign;
+    let currentX = x;
+
+    if (align === 'center') {
+      const fullWidth = ctx.measureText(text).width + spacing * (text.length - 1);
+      currentX = x - fullWidth / 2;
+    } else if (align === 'right') {
+      const fullWidth = ctx.measureText(text).width + spacing * (text.length - 1);
+      currentX = x - fullWidth;
+    }
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      ctx.fillText(ch, currentX, y);
+      currentX += ctx.measureText(ch).width + spacing;
+    }
+  }
+
+  function render() {
+    drawBackground();
+    drawQuote();
+  }
+
+  // Event listeners
+  imageInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) loadImage(file);
+  });
+
+  [
+    quoteText, fontFamily, fontSize, lineHeight, letterSpacing, align,
+    maxWidth, yOffset, xPadding, textColor, glowColor, glowBlur,
+    shadowY, bgDim, bgBlur
+  ].forEach(el => el.addEventListener('input', render));
+
+  canvasW.addEventListener('input', setCanvasSize);
+  canvasH.addEventListener('input', setCanvasSize);
+
+  resetBtn.addEventListener('click', () => {
+    quoteText.value = 'Even the darkest night will end and the sun will rise. — Victor Hugo';
+    fontFamily.value = 'Playfair Display, serif';
+    fontSize.value = 48;
+    lineHeight.value = 1.2;
+    letterSpacing.value = 0;
+    align.value = 'center';
+    maxWidth.value = 80;
+    yOffset.value = 80;
+    xPadding.value = 40;
+    textColor.value = '#ffffff';
+    glowColor.value = '#ffffff';
+    glowBlur.value = 10;
+    shadowY.value = 2;
+    bgDim.value = 20;
+    bgBlur.value = 2;
+    render();
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'quote-image.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  // Initial render
+  render();
+})();
+</script>
+</body>
+</html>
